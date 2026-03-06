@@ -14,6 +14,7 @@ struct PipelineCreateInfo
     VertexInputInfo VertexInput;
     vk::RenderPass RenderPass;
     vk::CullModeFlags CullMode;
+    bool DepthOnly = false;
 
     PipelineCreateInfo& setVertexShader(const std::string& vertexShader)
     {
@@ -48,6 +49,12 @@ struct PipelineCreateInfo
     PipelineCreateInfo& setCullMode(vk::CullModeFlags cullMode)
     {
         CullMode = cullMode;
+        return *this;
+    }
+
+    PipelineCreateInfo& setDepthOnly(bool depthOnly)
+    {
+        DepthOnly = depthOnly;
         return *this;
     }
 };

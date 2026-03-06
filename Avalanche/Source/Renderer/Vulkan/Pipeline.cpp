@@ -80,18 +80,21 @@ void Pipeline::CreatePipeline(const PipelineCreateInfo& pipelineCreateInfo)
 	multisampleInfo.setSampleShadingEnable(false)
 		.setRasterizationSamples(vk::SampleCountFlagBits::e1);
 	pipelineInfo.setPMultisampleState(&multisampleInfo);
-
-	vk::PipelineColorBlendAttachmentState attachment;
-	attachment.setBlendEnable(false)
-		.setColorWriteMask(
-			vk::ColorComponentFlagBits::eA |
-			vk::ColorComponentFlagBits::eB |
-			vk::ColorComponentFlagBits::eG |
-			vk::ColorComponentFlagBits::eR);
-	vk::PipelineColorBlendStateCreateInfo colorBlend;
-	colorBlend.setLogicOpEnable(false)
-		.setAttachments(attachment);
-	pipelineInfo.setPColorBlendState(&colorBlend);
+	
+	if (!pipelineCreateInfo.DepthOnly)
+	{
+		vk::PipelineColorBlendAttachmentState attachment;
+		attachment.setBlendEnable(false)
+			.setColorWriteMask(
+				vk::ColorComponentFlagBits::eA |
+				vk::ColorComponentFlagBits::eB |
+				vk::ColorComponentFlagBits::eG |
+				vk::ColorComponentFlagBits::eR);
+		vk::PipelineColorBlendStateCreateInfo colorBlend;
+		colorBlend.setLogicOpEnable(false)
+			.setAttachments(attachment);
+		pipelineInfo.setPColorBlendState(&colorBlend);
+	}
 
 	vk::PipelineDepthStencilStateCreateInfo depthStencil;
 	depthStencil.setDepthTestEnable(true)

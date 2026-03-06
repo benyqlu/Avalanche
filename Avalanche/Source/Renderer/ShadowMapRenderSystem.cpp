@@ -21,11 +21,12 @@ ShadowMapRenderSystem::ShadowMapRenderSystem(uint32_t resolution)
 
     PipelineCreateInfo pipelineInfo{};
     pipelineInfo.setPushConstantSize(sizeof(ShadowMapPushConstant))
-    .setVertexInputInfo(ModelVertex::Layout().GetVertexInputInfo())
-    .setCullMode(vk::CullModeFlagBits::eBack)
-    .setRenderPass(m_RenderTarget->GetRenderPass())
-    .setVertexShader("Shaders/ShadowMap.vert.hlsl.spv")
-    .setFragmentShader("");
+                .setVertexInputInfo(ModelVertex::Layout().GetVertexInputInfo())
+                .setCullMode(vk::CullModeFlagBits::eBack)
+                .setRenderPass(m_RenderTarget->GetRenderPass())
+                .setVertexShader("Shaders/ShadowMap.vert.hlsl.spv")
+                .setFragmentShader("")
+                .setDepthOnly(true);
 
     m_Pipeline = std::make_unique<Pipeline>(pipelineInfo);
     

@@ -149,7 +149,7 @@ struct PointLightComponent
 struct DirectionalLightComponent
 {
     glm::vec3 Color{1.f};
-    glm::mat4 Projection = glm::ortho(-10.0f, 10.0f, -10.0f, 10.0f, 1.0f, 7.5f);
+    glm::mat4 Projection = glm::orthoRH_ZO(-10.0f, 10.0f, -10.0f, 10.0f, 1.0f, 7.5f);
 
     DirectionalLightComponent() = default;
     DirectionalLightComponent(const DirectionalLightComponent&) = default;
