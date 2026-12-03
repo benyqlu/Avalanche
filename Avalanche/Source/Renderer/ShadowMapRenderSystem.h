@@ -1,35 +1,41 @@
 ﻿#pragma once
 
-#include <vulkan/vulkan.hpp>
+#include <memory>
 #include <glm/glm.hpp>
 
+#include "RenderSystem.h"
 #include "RenderTarget.h"
-#include "glm/fwd.hpp"
-#include "Scene/Scene.h"
+#include "Vulkan/DescriptorSet.h"
 #include "Vulkan/Pipeline.h"
 
-class ShadowMapRenderSystem
+class ShadowMapRenderSystem final : public RenderSystem
 {
 public:
-    ShadowMapRenderSystem(uint32_t resolution);
-    ~ShadowMapRenderSystem();
+    explicit ShadowMapRenderSystem(uint32_t resolution);
+    ~ShadowMapRenderSystem() override;
 
-    void Render(const Scene& scene, vk::CommandBuffer commandBuffer);
+    void Render(const RenderFrameContext& frame) override;
+
+    const Texture* GetShadowMap() const { return m_RenderTarget->GetDepthAttachment(); }
+    const Buffer* GetLightSpaceUniformBuffer() const { return m_UniformBuffer.get(); }
 
 private:
+    void Begin(const RenderFrameContext& frame) const;
+    void End(const RenderFrameContext& frame) const;
+
     struct ShadowMapPushConstant
     {
-        glm::mat4 Model;
-    } m_PushConstant{};
+        glm::mat4 Model{1.0f};
+    };
 
     struct ShadowMapUniformBuffer
     {
-        glm::mat4 ViewProjection;
+        glm::mat4 ViewProjection{1.0f};
     } m_UniformBufferData{};
-    std::unique_ptr<Buffer> m_UniformBuffer;
-    
-    std::unique_ptr<DescriptorSet> m_ShadowMapGlobalSet;
-    std::unique_ptr<Pipeline> m_Pipeline;
+
     std::unique_ptr<RenderTarget> m_RenderTarget;
+    std::unique_ptr<Pipeline> m_Pipeline;
+    std::unique_ptr<Buffer> m_UniformBuffer;
+    std::unique_ptr<DescriptorSet> m_ShadowMapGlobalSet;
     uint32_t m_Resolution;
 };

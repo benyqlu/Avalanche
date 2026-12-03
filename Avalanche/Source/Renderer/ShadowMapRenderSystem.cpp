@@ -1,9 +1,7 @@
-﻿#include "ShadowMapRenderSystem.h"
-#include "ShadowMapRenderSystem.h"
-#include "ShadowMapRenderSystem.h"
 #include "ShadowMapRenderSystem.h"
 
 #include "Context.h"
+#include "Scene/Scene.h"
 #include "Scene/Components/Components.h"
 #include "Scene/Components/Mesh.h"
 
@@ -29,59 +27,90 @@ ShadowMapRenderSystem::ShadowMapRenderSystem(uint32_t resolution)
                 .setDepthOnly(true);
 
     m_Pipeline = std::make_unique<Pipeline>(pipelineInfo);
-    
+
     m_UniformBuffer = std::make_unique<Buffer>(
         vk::BufferUsageFlagBits::eUniformBuffer, VMA_MEMORY_USAGE_CPU_TO_GPU, sizeof(ShadowMapUniformBuffer));
+    m_UniformBuffer->SetData(&m_UniformBufferData);
     m_ShadowMapGlobalSet = std::make_unique<DescriptorSet>(
         m_Pipeline->GetShader()->GetShaderResourceLayout()->GetLayout(Context::GLOBAL_SET));
+    m_ShadowMapGlobalSet->SetUniformBuffer(0, m_UniformBuffer.get());
+    m_ShadowMapGlobalSet->WriteAndClear();
 }
 
 ShadowMapRenderSystem::~ShadowMapRenderSystem() = default;
 
-void ShadowMapRenderSystem::Render(const Scene& scene, vk::CommandBuffer commandBuffer)
+void ShadowMapRenderSystem::Render(const RenderFrameContext& frame)
 {
-    auto lightView = scene.m_Registry.view<TransformComponent, DirectionalLightComponent>();
-    if (lightView.begin() != lightView.end())
+    const auto commandBuffer = frame.CommandBuffer;
+    const auto lightView = frame.SceneData.GetAllEntitiesWith<const TransformComponent, const DirectionalLightComponent>();
+    const bool hasLight = lightView.begin() != lightView.end();
+
+    m_UniformBufferData.ViewProjection = glm::mat4(1.0f);
+    if (hasLight)
     {
-        auto [lightTransform, light] = lightView.get<TransformComponent, DirectionalLightComponent>(lightView.front());
+        const auto [lightTransform, light] = lightView.get<const TransformComponent, const DirectionalLightComponent>(lightView.front());
         m_UniformBufferData.ViewProjection = light.CalcLightSpaceMatrix(lightTransform.Translation);
-        m_UniformBuffer->SetData(&m_UniformBufferData);
-        m_ShadowMapGlobalSet->SetUniformBuffer(0, m_UniformBuffer.get());
-        m_ShadowMapGlobalSet->WriteAndClear();
-    
-        m_RenderTarget->Begin(commandBuffer);
-        m_Pipeline->Bind(commandBuffer);
-        m_ShadowMapGlobalSet->Bind(commandBuffer, m_Pipeline->GetLayout(), 0);
-        
-        vk::Viewport viewport;
-        vk::Rect2D scissor;
-        viewport.setX(0.f)
-            .setY((float)m_Resolution)
-            .setWidth((float)m_Resolution)
-            .setHeight(-(float)m_Resolution)
-            .setMinDepth(0.f)
-            .setMaxDepth(1.f);
-        scissor.setOffset({ 0, 0 })
-            .setExtent({m_Resolution, m_Resolution});
-        commandBuffer.setViewport(0, viewport);
-        commandBuffer.setScissor(0, scissor);
-    
-        auto meshView = scene.m_Registry.view<TransformComponent, StaticMeshComponent>();
-        for (auto entity : meshView)
+    }
+    m_UniformBuffer->SetData(&m_UniformBufferData);
+
+    // Clear even without a light so the main pass always samples valid, unshadowed depth.
+    Begin(frame);
+    if (hasLight)
+    {
+        const auto meshView = frame.SceneData.GetAllEntitiesWith<const TransformComponent, const StaticMeshComponent>();
+        for (const auto entity : meshView)
         {
-            auto [transform, mesh] = meshView.get<TransformComponent, StaticMeshComponent>(entity);
-            if (mesh.Visible)
+            const auto [transform, mesh] = meshView.get<const TransformComponent, const StaticMeshComponent>(entity);
+            if (mesh.Visible && mesh.StaticMesh)
             {
-                m_PushConstant.Model = transform.GetModelMat();
+                const ShadowMapPushConstant pushConstant{transform.GetModelMat()};
                 commandBuffer.pushConstants(m_Pipeline->GetLayout(), vk::ShaderStageFlagBits::eVertex, 0,
-                    sizeof(ShadowMapPushConstant),
-                    &m_PushConstant);
-	
+                    sizeof(ShadowMapPushConstant), &pushConstant);
+
                 mesh.StaticMesh->Bind(commandBuffer);
                 mesh.StaticMesh->Draw(commandBuffer);
             }
         }
-
-        m_RenderTarget->End(commandBuffer);
     }
+    End(frame);
+}
+
+void ShadowMapRenderSystem::Begin(const RenderFrameContext& frame) const
+{
+    const auto commandBuffer = frame.CommandBuffer;
+    m_RenderTarget->Begin(commandBuffer);
+    m_Pipeline->Bind(commandBuffer);
+    m_ShadowMapGlobalSet->Bind(commandBuffer, m_Pipeline->GetLayout(), Context::GLOBAL_SET);
+
+    vk::Viewport viewport;
+    viewport.setX(0.f)
+        .setY(static_cast<float>(m_Resolution))
+        .setWidth(static_cast<float>(m_Resolution))
+        .setHeight(-static_cast<float>(m_Resolution))
+        .setMinDepth(0.f)
+        .setMaxDepth(1.f);
+    vk::Rect2D scissor;
+    scissor.setOffset({0, 0}).setExtent({m_Resolution, m_Resolution});
+    commandBuffer.setViewport(0, viewport);
+    commandBuffer.setScissor(0, scissor);
+}
+
+void ShadowMapRenderSystem::End(const RenderFrameContext& frame) const
+{
+    const auto commandBuffer = frame.CommandBuffer;
+    m_RenderTarget->End(commandBuffer);
+
+    vk::ImageMemoryBarrier barrier;
+    barrier.setSrcAccessMask(vk::AccessFlagBits::eDepthStencilAttachmentWrite)
+            .setDstAccessMask(vk::AccessFlagBits::eShaderRead)
+            .setOldLayout(vk::ImageLayout::eDepthStencilAttachmentOptimal)
+            .setNewLayout(vk::ImageLayout::eShaderReadOnlyOptimal)
+            .setSrcQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED)
+            .setDstQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED)
+            .setImage(m_RenderTarget->GetDepthAttachment()->GetImage())
+            .setSubresourceRange({vk::ImageAspectFlagBits::eDepth, 0, 1, 0, 1});
+
+    commandBuffer.pipelineBarrier(
+        vk::PipelineStageFlagBits::eEarlyFragmentTests | vk::PipelineStageFlagBits::eLateFragmentTests,
+        vk::PipelineStageFlagBits::eFragmentShader, {}, nullptr, nullptr, barrier);
 }

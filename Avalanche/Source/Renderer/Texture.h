@@ -23,10 +23,9 @@ public:
         return m_Image.get();
     }
     vk::Sampler GetSampler() const { return m_Sampler; }
+    vk::Image GetImage() const { return m_Image->GetImage(); }
     vk::ImageView GetView() const { return m_Image->GetView(); }
     void* GetTextureID() const { return m_DescriptorSet; }
-
-
     
 private:
     int m_Width = 0, m_Height = 0, m_Channels = 0;

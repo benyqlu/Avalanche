@@ -22,14 +22,21 @@ cbuffer camera : register(b0, space0)
     Camera camera;
 }
 
-VSOutput_ColorTexWNomralWPos main(VSInput_PosColorNormalTex input)
+cbuffer lightSpaceMatrix : register(b3, space0)
 {
-    VSOutput_ColorTexWNomralWPos output = (VSOutput_ColorTexWNomralWPos) 0;
-    output.Position = mul(camera.ViewProjection, mul(constants.Model, float4(input.Position, 1.0)));
-    output.WorldPosition = float3(mul(constants.Model, float4(input.Position, 1.0)).xyz);
+    float4x4 lightSpaceMatrix;
+}
+
+VSOutput_ColorTexWNomralWPosLPos main(VSInput_PosColorNormalTex input)
+{
+    VSOutput_ColorTexWNomralWPosLPos output = (VSOutput_ColorTexWNomralWPosLPos) 0;
+    const float4 worldPosition = mul(constants.Model, float4(input.Position, 1.0));
+    output.Position = mul(camera.ViewProjection, worldPosition);
+    output.WorldPosition = worldPosition.xyz;
     output.Color = input.Color;
     output.Texcoord = input.Texcoord;
     output.WorldNormal = mul((float3x3)constants.NormalMat, input.Normal);
+    output.LightPosition = mul(lightSpaceMatrix, worldPosition);
 
     return output;
 }

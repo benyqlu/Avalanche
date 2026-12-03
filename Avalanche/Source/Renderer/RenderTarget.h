@@ -47,7 +47,8 @@ public:
     ~RenderTarget();
 
     vk::RenderPass GetRenderPass() const { return m_RenderPass->GetRenderPass(); }
-    Texture* GetRenderTexture() const { return m_ColorTexture.get(); }
+    Texture* GetColorAttachment() const { return m_ColorTexture.get(); }
+    Texture* GetDepthAttachment() const { return m_DepthTexture.get(); }
     vk::Extent2D GetExtent() const { return m_Extent; }
 
     void Begin(vk::CommandBuffer commandBuffer) const;

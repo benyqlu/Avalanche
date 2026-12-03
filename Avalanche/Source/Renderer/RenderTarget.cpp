@@ -29,7 +29,8 @@ RenderTarget::RenderTarget(const RenderTargetCreateInfo& info)
     if (info.RenderDepth)
     {
         m_DepthTexture = std::make_unique<Texture>(vk::Format::eD32Sfloat, info.Extent,
-                                                   vk::ImageUsageFlagBits::eDepthStencilAttachment);
+                                                   vk::ImageUsageFlagBits::eDepthStencilAttachment | 
+                                                   vk::ImageUsageFlagBits::eSampled);
         attachments.emplace_back(m_DepthTexture->GetView());
     }
 

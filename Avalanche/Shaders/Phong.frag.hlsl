@@ -27,7 +27,29 @@ Texture2D<float4> baseColor : register(t0, space1);
 [[vk::combinedImageSampler]]
 SamplerState baseColorSampler : register(s0, space1);
 
-float4 main(VSOutput_ColorTexWNomralWPos input) : SV_TARGET
+[[vk::combinedImageSampler]]
+Texture2D<float> shadowMap : register(t4, space0);
+[[vk::combinedImageSampler]]
+SamplerState shadowMapSampler : register(s4, space0);
+
+float calcShadow(float4 lightSpacePosition)
+{
+    if (lightSpacePosition.w <= 0.0)
+        return 0.0;
+
+    const float3 ndcPosition = lightSpacePosition.xyz / lightSpacePosition.w;
+    if (any(abs(ndcPosition.xy) > 1.0) || ndcPosition.z < 0.0 || ndcPosition.z > 1.0)
+        return 0.0;
+
+    // The shadow viewport flips Y; Vulkan depth is already in [0, 1].
+    const float2 shadowUV = ndcPosition.xy * float2(0.5, -0.5) + 0.5;
+    const float closestDepth = shadowMap.Sample(shadowMapSampler, shadowUV);
+    const float currentDepth = ndcPosition.z;
+    const float shadow = currentDepth > closestDepth ? 1.0 : 0.0;
+    return shadow;
+}
+
+float4 main(VSOutput_ColorTexWNomralWPosLPos input) : SV_TARGET
 {
     const float specularStrength = 0.5f;
 
@@ -48,9 +70,10 @@ float4 main(VSOutput_ColorTexWNomralWPos input) : SV_TARGET
         specular = specularStrength * pow(max(dot(viewDir, reflectDir), 0.0), 32) * pointlights[i].Color;
     }
     
+    const float shadow = calcShadow(input.LightPosition);
     const float4 albedo = baseColor.Sample(baseColorSampler, input.Texcoord);
 
-    float4 color = (float4(specular, 1.0) + float4(diffuse, 1.0)) * albedo;
+    float3 finalColor = (1.0 - shadow) * (diffuse + specular) * albedo.rgb;
 
-    return color;
+    return float4(finalColor, 1.0);
 }

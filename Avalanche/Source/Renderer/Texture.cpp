@@ -120,3 +120,4 @@ void Texture::RegisterForImGui()
     m_DescriptorSet = ImGui_ImplVulkan_AddTexture(m_Sampler, m_Image->GetView(),
                                                   VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 }
+

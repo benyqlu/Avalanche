@@ -17,7 +17,7 @@ Image::Image(vk::Format format, vk::Extent2D extent, vk::ImageUsageFlags usage)
              .setUsage(usage);
 
     VmaAllocationCreateInfo allocInfo{};
-    if (usage == vk::ImageUsageFlagBits::eDepthStencilAttachment)
+    if (usage & vk::ImageUsageFlagBits::eDepthStencilAttachment)
     {
         allocInfo.usage = VMA_MEMORY_USAGE_AUTO;
         allocInfo.requiredFlags = VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT;
@@ -39,7 +39,7 @@ Image::Image(vk::Format format, vk::Extent2D extent, vk::ImageUsageFlags usage)
                     .setLevelCount(1)
                     .setBaseArrayLayer(0)
                     .setLayerCount(1);
-    if (usage == vk::ImageUsageFlagBits::eDepthStencilAttachment)
+    if (usage & vk::ImageUsageFlagBits::eDepthStencilAttachment)
         subresourceRange.setAspectMask(vk::ImageAspectFlagBits::eDepth);
     else
         subresourceRange.setAspectMask(vk::ImageAspectFlagBits::eColor);

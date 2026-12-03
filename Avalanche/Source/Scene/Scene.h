@@ -56,8 +56,6 @@ private:
 	friend class Entity;
 	friend class SceneSerializer;
 	friend class Outliner;
-	friend class Renderer;
-	friend class ShadowMapRenderSystem;
 };
 
 
