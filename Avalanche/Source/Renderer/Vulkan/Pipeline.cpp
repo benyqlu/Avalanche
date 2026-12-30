@@ -25,12 +25,12 @@ void Pipeline::CreateLayout(uint32_t pushConstantSize, const std::vector<vk::Des
 {
 	vk::PipelineLayoutCreateInfo layoutInfo{};
 
+	vk::PushConstantRange pushConstantRange;
 	if (pushConstantSize != 0)
 	{
-		vk::PushConstantRange pushConstantRange;
 		pushConstantRange.setOffset(0)
-			.setSize(pushConstantSize)
-			.setStageFlags(vk::ShaderStageFlagBits::eVertex);
+		                 .setSize(pushConstantSize)
+		                 .setStageFlags(vk::ShaderStageFlagBits::eVertex);
 		layoutInfo.setPushConstantRanges(pushConstantRange);
 	}
 	if (!layouts.empty())
@@ -64,7 +64,7 @@ void Pipeline::CreatePipeline(const PipelineCreateInfo& pipelineCreateInfo)
 	pipelineInfo.setPViewportState(&viewportState);
 
 	vk::PipelineDynamicStateCreateInfo dynamicState;
-	std::vector<vk::DynamicState> states = { vk::DynamicState::eViewport, vk::DynamicState::eScissor };
+	std::vector states = { vk::DynamicState::eViewport, vk::DynamicState::eScissor };
 	if (pipelineCreateInfo.DepthBias) states.push_back(vk::DynamicState::eDepthBias);
 	dynamicState.setDynamicStates(states);
 	pipelineInfo.setPDynamicState(&dynamicState);
@@ -83,16 +83,16 @@ void Pipeline::CreatePipeline(const PipelineCreateInfo& pipelineCreateInfo)
 		.setRasterizationSamples(vk::SampleCountFlagBits::e1);
 	pipelineInfo.setPMultisampleState(&multisampleInfo);
 	
+	vk::PipelineColorBlendAttachmentState attachment;
+	vk::PipelineColorBlendStateCreateInfo colorBlend;
 	if (!pipelineCreateInfo.DepthOnly)
 	{
-		vk::PipelineColorBlendAttachmentState attachment;
 		attachment.setBlendEnable(false)
 			.setColorWriteMask(
 				vk::ColorComponentFlagBits::eA |
 				vk::ColorComponentFlagBits::eB |
 				vk::ColorComponentFlagBits::eG |
 				vk::ColorComponentFlagBits::eR);
-		vk::PipelineColorBlendStateCreateInfo colorBlend;
 		colorBlend.setLogicOpEnable(false)
 			.setAttachments(attachment);
 		pipelineInfo.setPColorBlendState(&colorBlend);

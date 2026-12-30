@@ -146,6 +146,16 @@ static void SerializeEntity(YAML::Emitter& out, Entity entity)
 
         out << YAML::EndMap; // PointLight Component
     }
+    if (entity.HasComponent<DirectionalLightComponent>())
+    {
+        out << YAML::Key << "DirectionalLightComponent";
+        out << YAML::BeginMap; // DirectionalLight Component
+
+        auto& dlc = entity.GetComponent<DirectionalLightComponent>();
+        out << YAML::Key << "Color" << YAML::Value << dlc.Color;
+
+        out << YAML::EndMap; // DirectionalLight Component
+    }
     if (entity.HasComponent<BillboardComponent>())
     {
         out << YAML::Key << "BillboardComponent";
@@ -243,6 +253,12 @@ bool SceneSerializer::Deserialize(const std::string& filePath)
                 pl.Color = pointLightComponent["Color"].as<glm::vec3>();
             }
 
+            if (auto directionalLightComponent = entity["DirectionalLightComponent"])
+            {
+                auto& dl = deserializedEntity.AddComponent<DirectionalLightComponent>();
+                dl.Color = directionalLightComponent["Color"].as<glm::vec3>();
+            }
+            
             if (auto billboardComponent = entity["BillboardComponent"])
             {
                 deserializedEntity.AddComponent<BillboardComponent>(billboardComponent["TexturePath"].as<std::string>());
