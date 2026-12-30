@@ -57,9 +57,25 @@ void Editor::OnImGuiUpdate()
 	ImGui::End();
 
 	ImGui::Begin("Content Browser");
+	const ImGuiID contentBrowserDockID = ImGui::GetWindowDockID();
 	if (ImGui::SmallButton("Import"))
 	{
 		FileHelper::OpenFile();
+	}
+	ImGui::End();
+
+	ImGui::SetNextWindowDockID(contentBrowserDockID, ImGuiCond_FirstUseEver);
+	ImGui::SetNextWindowSize(ImVec2(600.0f, 200.0f), ImGuiCond_FirstUseEver);
+	if (ImGui::Begin("Console", nullptr, ImGuiWindowFlags_HorizontalScrollbar))
+	{
+		for (const auto& message : Log::GetConsoleMessages())
+		{
+			ImGui::TextUnformatted(message.c_str());
+		}
+		if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY())
+		{
+			ImGui::SetScrollHereY(1.0f);
+		}
 	}
 	ImGui::End();
 

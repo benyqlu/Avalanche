@@ -2,6 +2,7 @@
 
 #include <spdlog/spdlog.h>
 #include <spdlog/fmt/ostr.h>
+#include <spdlog/sinks/ringbuffer_sink.h>
 
 
 class Log
@@ -24,10 +25,16 @@ public:
         return s_FileLogger;
     }
 
+    static inline std::vector<std::string> GetConsoleMessages()
+    {
+        return s_ConsoleSink->last_formatted();
+    }
+
 private:
     static std::shared_ptr<spdlog::logger> s_CoreLogger;
     static std::shared_ptr<spdlog::logger> s_ClientLogger;
     static std::shared_ptr<spdlog::logger> s_FileLogger;
+    static std::shared_ptr<spdlog::sinks::ringbuffer_sink_mt> s_ConsoleSink;
 };
 
 

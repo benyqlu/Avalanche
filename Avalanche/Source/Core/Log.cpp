@@ -6,6 +6,7 @@
 std::shared_ptr<spdlog::logger> Log::s_CoreLogger;
 std::shared_ptr<spdlog::logger> Log::s_ClientLogger;
 std::shared_ptr<spdlog::logger> Log::s_FileLogger;
+std::shared_ptr<spdlog::sinks::ringbuffer_sink_mt> Log::s_ConsoleSink;
 
 void Log::Init() {
 
@@ -22,4 +23,9 @@ void Log::Init() {
     s_FileLogger->set_level(spdlog::level::trace);
     s_ClientLogger = spdlog::stdout_color_mt("CLIENT");
     s_ClientLogger->set_level(spdlog::level::trace);
+
+    s_ConsoleSink = std::make_shared<spdlog::sinks::ringbuffer_sink_mt>(512);
+    s_ConsoleSink->set_pattern("[%T] [%l] %n: %v");
+    s_CoreLogger->sinks().push_back(s_ConsoleSink);
+    s_ClientLogger->sinks().push_back(s_ConsoleSink);
 }
