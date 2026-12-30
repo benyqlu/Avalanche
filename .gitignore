@@ -16,3 +16,4 @@ riderModule.iml
 *.user
 
 !Avalanche/ThirdParty/Assimp/bin
+.codex/config.toml

@@ -15,6 +15,7 @@ struct PipelineCreateInfo
     vk::RenderPass RenderPass;
     vk::CullModeFlags CullMode;
     bool DepthOnly = false;
+    bool DepthBias = false;
 
     PipelineCreateInfo& setVertexShader(const std::string& vertexShader)
     {
@@ -55,6 +56,12 @@ struct PipelineCreateInfo
     PipelineCreateInfo& setDepthOnly(bool depthOnly)
     {
         DepthOnly = depthOnly;
+        return *this;
+    }
+    
+    PipelineCreateInfo& setDepthBias(bool depthBias)
+    {
+        DepthBias = depthBias;
         return *this;
     }
 };

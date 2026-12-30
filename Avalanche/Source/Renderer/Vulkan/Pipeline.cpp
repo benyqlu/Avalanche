@@ -65,6 +65,7 @@ void Pipeline::CreatePipeline(const PipelineCreateInfo& pipelineCreateInfo)
 
 	vk::PipelineDynamicStateCreateInfo dynamicState;
 	std::vector<vk::DynamicState> states = { vk::DynamicState::eViewport, vk::DynamicState::eScissor };
+	if (pipelineCreateInfo.DepthBias) states.push_back(vk::DynamicState::eDepthBias);
 	dynamicState.setDynamicStates(states);
 	pipelineInfo.setPDynamicState(&dynamicState);
 
@@ -73,7 +74,8 @@ void Pipeline::CreatePipeline(const PipelineCreateInfo& pipelineCreateInfo)
 		.setCullMode(pipelineCreateInfo.CullMode)
 		.setFrontFace(vk::FrontFace::eCounterClockwise)
 		.setPolygonMode(vk::PolygonMode::eFill)
-		.setLineWidth(1.f);
+		.setLineWidth(1.f)
+		.setDepthBiasEnable(pipelineCreateInfo.DepthBias);
 	pipelineInfo.setPRasterizationState(&rasterizationState);
 
 	vk::PipelineMultisampleStateCreateInfo multisampleInfo;

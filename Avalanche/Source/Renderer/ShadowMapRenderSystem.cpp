@@ -24,7 +24,8 @@ ShadowMapRenderSystem::ShadowMapRenderSystem(uint32_t resolution)
                 .setRenderPass(m_RenderTarget->GetRenderPass())
                 .setVertexShader("Shaders/ShadowMap.vert.hlsl.spv")
                 .setFragmentShader("")
-                .setDepthOnly(true);
+                .setDepthOnly(true)
+                .setDepthBias(true);
 
     m_Pipeline = std::make_unique<Pipeline>(pipelineInfo);
 
@@ -93,6 +94,7 @@ void ShadowMapRenderSystem::Begin(const RenderFrameContext& frame) const
     scissor.setOffset({0, 0}).setExtent({m_Resolution, m_Resolution});
     commandBuffer.setViewport(0, viewport);
     commandBuffer.setScissor(0, scissor);
+    commandBuffer.setDepthBias(1.0f, 0.0f, 1.0f);
 }
 
 void ShadowMapRenderSystem::End(const RenderFrameContext& frame) const
