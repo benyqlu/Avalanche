@@ -79,31 +79,24 @@ void Shader::GetShaderResourcesLayout(const std::vector<uint32_t>& source, vk::S
     spirv_cross::Compiler comp(source);
     spirv_cross::ShaderResources resources = comp.get_shader_resources();
 
-    // Uniform Buffers
-    for (auto& r : resources.uniform_buffers) {
-        uint32_t binding = comp.get_decoration(r.id, spv::DecorationBinding);
-        uint32_t set = comp.get_decoration(r.id, spv::DecorationDescriptorSet);
-        outBindings.push_back({
-            .set = set,
-            .binding = binding,
-            .type = vk::DescriptorType::eUniformBuffer,
-            .stages = stage,
-            .count = 1
-        });
-        m_MaxSet = std::max(m_MaxSet, set);
-    }
+    auto addBindings = [&](const auto& list, vk::DescriptorType type)
+    {
+        for (const auto& resource : list)
+        {
+            const uint32_t set = comp.get_decoration(resource.id, spv::DecorationDescriptorSet);
+            outBindings.push_back({
+                .set = set,
+                .binding = comp.get_decoration(resource.id, spv::DecorationBinding),
+                .type = type,
+                .stages = stage,
+                .count = 1
+            });
+            m_MaxSet = std::max(m_MaxSet, set);
+        }
+    };
 
-    // Combined Image Samplers
-    for (auto& r : resources.sampled_images) {
-        uint32_t binding = comp.get_decoration(r.id, spv::DecorationBinding);
-        uint32_t set = comp.get_decoration(r.id, spv::DecorationDescriptorSet);
-        outBindings.push_back({
-            .set = set,
-            .binding = binding,
-            .type = vk::DescriptorType::eCombinedImageSampler,
-            .stages = stage,
-            .count = 1
-        });
-        m_MaxSet = std::max(m_MaxSet, set);
-    }
+    addBindings(resources.uniform_buffers, vk::DescriptorType::eUniformBuffer);
+    addBindings(resources.sampled_images, vk::DescriptorType::eCombinedImageSampler);
+    addBindings(resources.separate_images, vk::DescriptorType::eSampledImage);
+    addBindings(resources.separate_samplers, vk::DescriptorType::eSampler);
 }

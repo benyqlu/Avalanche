@@ -98,7 +98,8 @@ void ImGuiRenderSystem::InitImGui()
 	};
 
 	vk::DescriptorPoolCreateInfo poolInfo;
-	poolInfo.setMaxSets(1000)
+	poolInfo.setFlags(vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet)
+		.setMaxSets(1000)
 		.setPoolSizes(poolSizes);
 
 	m_ImGuiPool = ctx.GetDevice().createDescriptorPool(poolInfo);

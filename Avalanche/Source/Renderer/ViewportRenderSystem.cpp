@@ -52,7 +52,8 @@ ViewportRenderSystem::ViewportRenderSystem(vk::Format colorFormat, vk::Extent2D 
     m_MainGlobalSet->SetUniformBuffer(1, m_PointLightUniformBuffer.get());
     m_MainGlobalSet->SetUniformBuffer(2, m_CameraFragUniformBuffer.get());
     m_MainGlobalSet->SetUniformBuffer(3, shadowSystem.GetLightSpaceUniformBuffer());
-    m_MainGlobalSet->SetTexture(4, shadowSystem.GetShadowMap());
+    m_MainGlobalSet->SetSampledImage(4, shadowSystem.GetShadowMap());
+    m_MainGlobalSet->SetSampler(5, Context::Instance().GetSamplers().ShadowPCF.get());
     m_MainGlobalSet->WriteAndClear();
 
     const auto* billboardLayout = m_BillboardPipeline->GetShader()->GetShaderResourceLayout();

@@ -13,6 +13,7 @@ void Context::Init(GLFWwindow* window)
     s_Instance.reset(new Context(window));
     s_Instance->InitCommandManager();
     s_Instance->CreateDescriptorArena();
+    s_Instance->CreateSamplers();
     ImmediateContext::Init();
 }
 
@@ -21,6 +22,7 @@ void Context::Destroy()
     m_Device.waitIdle();
     ImmediateContext::Instance().Destroy();
     m_DescriptorArena.reset();
+    m_Samplers = {};
     m_CommandManager.reset();
     
     LOG_T("Destroying VkSurface {}", fmt::ptr((VkSurfaceKHR)m_Surface))
@@ -180,6 +182,33 @@ void Context::CreateDescriptorArena()
     //
     // m_DescriptorPool = m_Device.createDescriptorPool(poolInfo);
     // LOG_T("VkDescriptorPool {0} created successfully", fmt::ptr((VkDescriptorPool)m_DescriptorPool))
+}
+
+void Context::CreateSamplers()
+{
+    auto samplerInfo = [](vk::Filter filter, vk::SamplerAddressMode addressMode)
+    {
+        vk::SamplerCreateInfo info;
+        info.setMinFilter(filter)
+            .setMagFilter(filter)
+            .setAddressModeU(addressMode)
+            .setAddressModeV(addressMode)
+            .setAddressModeW(addressMode);
+        return info;
+    };
+
+    const auto repeat = vk::SamplerAddressMode::eRepeat;
+    const auto clamp = vk::SamplerAddressMode::eClampToEdge;
+    m_Samplers.LinearRepeat = m_Device.createSamplerUnique(samplerInfo(vk::Filter::eLinear, repeat));
+    m_Samplers.LinearClamp = m_Device.createSamplerUnique(samplerInfo(vk::Filter::eLinear, clamp));
+    m_Samplers.PointRepeat = m_Device.createSamplerUnique(samplerInfo(vk::Filter::eNearest, repeat));
+    m_Samplers.PointClamp = m_Device.createSamplerUnique(samplerInfo(vk::Filter::eNearest, clamp));
+
+    auto shadowInfo = samplerInfo(vk::Filter::eLinear, vk::SamplerAddressMode::eClampToBorder);
+    shadowInfo.setCompareEnable(true)
+              .setCompareOp(vk::CompareOp::eLessOrEqual)
+              .setBorderColor(vk::BorderColor::eFloatOpaqueWhite);
+    m_Samplers.ShadowPCF = m_Device.createSamplerUnique(shadowInfo);
 }
 
 void Context::InitAllocator()

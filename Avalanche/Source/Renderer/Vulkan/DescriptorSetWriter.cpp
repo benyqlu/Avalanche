@@ -1,19 +1,30 @@
 ﻿#include "DescriptorSetWriter.h"
 
-#include <entt/entt.hpp>
-
 #include "Renderer/Context.h"
 
-void DescriptorSetWriter::SetTexture(uint32_t binding, const Texture* texture)
+void DescriptorSetWriter::SetCombinedImageSampler(uint32_t binding, const Texture* texture, vk::Sampler sampler)
 {
-    vk::DescriptorImageInfo imageInfo;
-    imageInfo.setSampler(texture->GetSampler())
-        .setImageView(texture->GetView())
-        .setImageLayout(vk::ImageLayout::eShaderReadOnlyOptimal);
-    m_ImageInfos.push_back(imageInfo);
+    AddImageWrite(binding, vk::DescriptorType::eCombinedImageSampler,
+                  {sampler, texture->GetView(), vk::ImageLayout::eShaderReadOnlyOptimal});
+}
+
+void DescriptorSetWriter::SetSampledImage(uint32_t binding, const Texture* texture)
+{
+    AddImageWrite(binding, vk::DescriptorType::eSampledImage,
+                  {nullptr, texture->GetView(), vk::ImageLayout::eShaderReadOnlyOptimal});
+}
+
+void DescriptorSetWriter::SetSampler(uint32_t binding, vk::Sampler sampler)
+{
+    AddImageWrite(binding, vk::DescriptorType::eSampler, {sampler});
+}
+
+void DescriptorSetWriter::AddImageWrite(uint32_t binding, vk::DescriptorType type, const vk::DescriptorImageInfo& info)
+{
+    m_ImageInfos.push_back(info);
     vk::WriteDescriptorSet write;
     write.setDescriptorCount(1)
-        .setDescriptorType(vk::DescriptorType::eCombinedImageSampler)
+        .setDescriptorType(type)
         .setDstSet(VK_NULL_HANDLE)
         .setDstBinding(binding)
         .setImageInfo(m_ImageInfos.back());

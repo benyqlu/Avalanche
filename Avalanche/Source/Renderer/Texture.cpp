@@ -9,25 +9,14 @@
 #include "Vulkan/Buffers.h"
 
 Texture::Texture(vk::Format format, vk::Extent2D extent, vk::ImageUsageFlags usage)
+    : m_Image(std::make_unique<Image>(format, extent, usage))
 {
-    const auto& device = Context::Instance().GetDevice();
-    m_Image = std::make_unique<Image>(format, extent, usage);
-
-    vk::SamplerCreateInfo samplerInfo;
-    samplerInfo.setMagFilter(vk::Filter::eLinear)
-               .setMinFilter(vk::Filter::eLinear)
-               .setAddressModeU(vk::SamplerAddressMode::eRepeat)
-               .setAddressModeV(vk::SamplerAddressMode::eRepeat)
-               .setAddressModeW(vk::SamplerAddressMode::eRepeat);
-
-    m_Sampler = device.createSampler(samplerInfo);
 }
 
 Texture::Texture(const std::string& path, ETextureFormat format)
 {
     // Read pixel data using stbi_image
     const auto& allocator = Context::Instance().GetAllocator();
-    const auto& device = Context::Instance().GetDevice();
 
     // Note: channels_in_file != desired_channels 
     stbi_uc* pixelData = stbi_load(path.c_str(), &m_Width, &m_Height, &m_Channels, STBI_rgb_alpha);
@@ -96,28 +85,18 @@ Texture::Texture(const std::string& path, ETextureFormat format)
                                       vk::DependencyFlagBits::eByRegion, nullptr, nullptr,
                                       imageBarrierToShaderReadable);
     });
-
-    vk::SamplerCreateInfo samplerInfo;
-    samplerInfo.setMagFilter(vk::Filter::eLinear)
-               .setMinFilter(vk::Filter::eLinear)
-               .setAddressModeU(vk::SamplerAddressMode::eRepeat)
-               .setAddressModeV(vk::SamplerAddressMode::eRepeat)
-               .setAddressModeW(vk::SamplerAddressMode::eRepeat);
-
-    m_Sampler = device.createSampler(samplerInfo);
 }
 
 Texture::~Texture()
 {
-    const auto& device = Context::Instance().GetDevice();
-
-    device.waitIdle();
-    device.destroySampler(m_Sampler);
+    Context::Instance().GetDevice().waitIdle();
+    if (m_DescriptorSet)
+        ImGui_ImplVulkan_RemoveTexture(m_DescriptorSet);
 }
 
-void Texture::RegisterForImGui()
+void Texture::RegisterForImGui(vk::Sampler sampler)
 {
-    m_DescriptorSet = ImGui_ImplVulkan_AddTexture(m_Sampler, m_Image->GetView(),
+    m_DescriptorSet = ImGui_ImplVulkan_AddTexture(sampler, m_Image->GetView(),
                                                   VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 }
 

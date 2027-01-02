@@ -8,9 +8,19 @@ DescriptorSet::DescriptorSet(vk::DescriptorSetLayout layout)
     m_DescriptorSet = Context::Instance().GetDescriptorArena()->Allocate(layout);
 }
 
-void DescriptorSet::SetTexture(uint32_t binding, const Texture* texture)
+void DescriptorSet::SetCombinedImageSampler(uint32_t binding, const Texture* texture, vk::Sampler sampler)
 {
-    m_Writer.SetTexture(binding, texture);
+    m_Writer.SetCombinedImageSampler(binding, texture, sampler);
+}
+
+void DescriptorSet::SetSampledImage(uint32_t binding, const Texture* texture)
+{
+    m_Writer.SetSampledImage(binding, texture);
+}
+
+void DescriptorSet::SetSampler(uint32_t binding, vk::Sampler sampler)
+{
+    m_Writer.SetSampler(binding, sampler);
 }
 
 void DescriptorSet::SetUniformBuffer(uint32_t binding, const Buffer* buffer)

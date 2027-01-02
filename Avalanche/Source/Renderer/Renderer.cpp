@@ -15,7 +15,7 @@ Renderer::Renderer(Window* window, const vk::Extent2D& viewportExtent)
     : m_Window(window)
 {
     m_ImGuiRenderSystem = std::make_unique<ImGuiRenderSystem>(*window);
-    m_ShadowMapRenderSystem = std::make_unique<ShadowMapRenderSystem>(2048);
+    m_ShadowMapRenderSystem = std::make_unique<ShadowMapRenderSystem>(4096);
     m_ViewportRenderSystem = std::make_unique<ViewportRenderSystem>(
         window->GetSwapchain()->GetFormat(), viewportExtent, *m_ShadowMapRenderSystem);
 

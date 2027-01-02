@@ -150,6 +150,7 @@ struct DirectionalLightComponent
 {
     glm::vec3 Color{1.f};
     glm::mat4 Projection = glm::orthoRH_ZO(-10.0f, 10.0f, -10.0f, 10.0f, 1.0f, 60.0f);
+    bool CastShadows = true;
 
     DirectionalLightComponent() = default;
     DirectionalLightComponent(const DirectionalLightComponent&) = default;

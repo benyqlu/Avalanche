@@ -45,18 +45,20 @@ void ShadowMapRenderSystem::Render(const RenderFrameContext& frame)
     const auto commandBuffer = frame.CommandBuffer;
     const auto lightView = frame.SceneData.GetAllEntitiesWith<const TransformComponent, const DirectionalLightComponent>();
     const bool hasLight = lightView.begin() != lightView.end();
+    bool castShadows = false;
 
     m_UniformBufferData.ViewProjection = glm::mat4(1.0f);
     if (hasLight)
     {
         const auto [lightTransform, light] = lightView.get<const TransformComponent, const DirectionalLightComponent>(lightView.front());
         m_UniformBufferData.ViewProjection = light.CalcLightSpaceMatrix(lightTransform.Translation);
+        castShadows = light.CastShadows;
     }
     m_UniformBuffer->SetData(&m_UniformBufferData);
 
     // Clear even without a light so the main pass always samples valid, unshadowed depth.
     Begin(frame);
-    if (hasLight)
+    if (hasLight && castShadows)
     {
         const auto meshView = frame.SceneData.GetAllEntitiesWith<const TransformComponent, const StaticMeshComponent>();
         for (const auto entity : meshView)
@@ -94,7 +96,7 @@ void ShadowMapRenderSystem::Begin(const RenderFrameContext& frame) const
     scissor.setOffset({0, 0}).setExtent({m_Resolution, m_Resolution});
     commandBuffer.setViewport(0, viewport);
     commandBuffer.setScissor(0, scissor);
-    commandBuffer.setDepthBias(1.0f, 0.0f, 1.0f);
+    commandBuffer.setDepthBias(1.5f, 0.0f, 2.0f);
 }
 
 void ShadowMapRenderSystem::End(const RenderFrameContext& frame) const

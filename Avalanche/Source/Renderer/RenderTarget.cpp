@@ -3,14 +3,10 @@
 #include "Context.h"
 
 RenderTarget::RenderTarget(const RenderTargetCreateInfo& info)
-    : m_Format(info.ColorFormat), m_Extent(info.Extent), m_RenderDepth(info.RenderDepth), m_RenderColor(info.RenderColor), m_ImGuiReadable(info.ImGuiReadable)
+    : m_Format(info.ColorFormat), m_Extent(info.Extent), m_RenderDepth(info.RenderDepth),
+      m_RenderColor(info.RenderColor), m_ImGuiReadable(info.ImGuiReadable)
 {
-    const auto& device = Context::Instance().GetDevice();
-
     RenderPassCreateInfo renderPassInfo;
-   
-    std::vector<vk::ImageView> attachments;
-    
     renderPassInfo.setLoadOp(vk::AttachmentLoadOp::eClear)
                   .setStoreOp(vk::AttachmentStoreOp::eStore)
                   .setColorAttachmentFormat(info.ColorFormat)
@@ -18,35 +14,41 @@ RenderTarget::RenderTarget(const RenderTargetCreateInfo& info)
                   .setDepthAttachmentFormat(vk::Format::eD32Sfloat)
                   .setInitialLayout(vk::ImageLayout::eUndefined)
                   .setFinalLayout(vk::ImageLayout::eShaderReadOnlyOptimal);
+    m_RenderPass = std::make_unique<RenderPass>(renderPassInfo);
+    CreateFramebuffer();
+}
 
-    if (info.RenderColor)
+void RenderTarget::CreateFramebuffer()
+{
+    const auto& context = Context::Instance();
+    std::vector<vk::ImageView> attachments;
+    if (m_RenderColor)
     {
-        m_ColorTexture = std::make_unique<Texture>(info.ColorFormat, info.Extent, vk::ImageUsageFlagBits::eColorAttachment |
-                                                    vk::ImageUsageFlagBits::eSampled);
+        m_ColorTexture = std::make_unique<Texture>(m_Format, m_Extent,
+                                                   vk::ImageUsageFlagBits::eColorAttachment |
+                                                   vk::ImageUsageFlagBits::eSampled);
         attachments.emplace_back(m_ColorTexture->GetView());
     }
 
-    if (info.RenderDepth)
+    if (m_RenderDepth)
     {
-        m_DepthTexture = std::make_unique<Texture>(vk::Format::eD32Sfloat, info.Extent,
-                                                   vk::ImageUsageFlagBits::eDepthStencilAttachment | 
+        m_DepthTexture = std::make_unique<Texture>(vk::Format::eD32Sfloat, m_Extent,
+                                                   vk::ImageUsageFlagBits::eDepthStencilAttachment |
                                                    vk::ImageUsageFlagBits::eSampled);
         attachments.emplace_back(m_DepthTexture->GetView());
     }
 
-    m_RenderPass = std::make_unique<RenderPass>(renderPassInfo);
-
     vk::FramebufferCreateInfo framebufferInfo;
     framebufferInfo.setAttachments(attachments)
-                   .setWidth(info.Extent.width)
-                   .setHeight(info.Extent.height)
+                   .setWidth(m_Extent.width)
+                   .setHeight(m_Extent.height)
                    .setRenderPass(m_RenderPass->GetRenderPass())
                    .setLayers(1);
-    m_Framebuffer = device.createFramebuffer(framebufferInfo);
+    m_Framebuffer = context.GetDevice().createFramebuffer(framebufferInfo);
 
-    if (info.ImGuiReadable)
+    if (m_ImGuiReadable && m_ColorTexture)
     {
-        m_ColorTexture->RegisterForImGui();
+        m_ColorTexture->RegisterForImGui(context.GetSamplers().LinearClamp.get());
     }
 }
 
@@ -94,40 +96,12 @@ void RenderTarget::Resize(vk::Extent2D extent)
 
     if (extent.width <= 0 || extent.height <= 0 || extent.width == UINT_MAX || extent.height == UINT_MAX)
         return;
-    
+
     const auto& device = Context::Instance().GetDevice();
-    
+
     m_Extent = extent;
     m_ColorTexture.reset();
     m_DepthTexture.reset();
     device.destroyFramebuffer(m_Framebuffer);
-
-    std::vector<vk::ImageView> attachments;
-    if (m_RenderColor)
-    {
-        m_ColorTexture = std::make_unique<Texture>(m_Format, extent, vk::ImageUsageFlagBits::eColorAttachment |
-                                                    vk::ImageUsageFlagBits::eSampled);
-        attachments.emplace_back(m_ColorTexture->GetView());
-    }
-
-    if (m_RenderDepth)
-    {
-        m_DepthTexture = std::make_unique<Texture>(vk::Format::eD32Sfloat, extent,
-                                                   vk::ImageUsageFlagBits::eDepthStencilAttachment);
-        attachments.emplace_back(m_DepthTexture->GetView());
-    }
-
-    vk::FramebufferCreateInfo framebufferInfo;
-
-    framebufferInfo.setAttachments(attachments)
-                   .setWidth(extent.width)
-                   .setHeight(extent.height)
-                   .setRenderPass(m_RenderPass->GetRenderPass())
-                   .setLayers(1);
-    m_Framebuffer = device.createFramebuffer(framebufferInfo);
-
-    if (m_ImGuiReadable)
-    {
-        m_ColorTexture->RegisterForImGui();
-    }
+    CreateFramebuffer();
 }

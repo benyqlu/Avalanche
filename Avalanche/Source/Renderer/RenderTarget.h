@@ -56,6 +56,8 @@ public:
     void Resize(vk::Extent2D extent);
 
 private:
+    void CreateFramebuffer();
+
     std::unique_ptr<RenderPass> m_RenderPass;
     std::unique_ptr<Texture> m_ColorTexture, m_DepthTexture;
     vk::Framebuffer m_Framebuffer;

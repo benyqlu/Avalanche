@@ -252,8 +252,16 @@ void Outliner::DrawComponents(Entity entity)
 		if (ImGui::TreeNodeEx((void*)typeid(DirectionalLightComponent).hash_code(), ImGuiTreeNodeFlags_DefaultOpen,
 			"Directional Light"))
 		{
-			
-			
+			ImGui::SameLine();
+			if (ImGui::SmallButton("Remove"))
+			{
+				entity.RemoveComponent<DirectionalLightComponent>();
+			}
+			if (entity.HasComponent<DirectionalLightComponent>())
+			{
+				auto& light = entity.GetComponent<DirectionalLightComponent>();
+				ImGui::Checkbox("Cast Shadows", &light.CastShadows);
+			}
 			ImGui::TreePop();
 			ImGui::Separator();
 		}

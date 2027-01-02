@@ -18,7 +18,15 @@ public:
 
     ~Context();
 
-public:
+    struct CommonSamplers
+    {
+        vk::UniqueSampler LinearRepeat;
+        vk::UniqueSampler LinearClamp;
+        vk::UniqueSampler PointRepeat;
+        vk::UniqueSampler PointClamp;
+        vk::UniqueSampler ShadowPCF;
+    };
+
     void InitCommandManager();
 
     vk::Instance GetInstance() const { return m_Instance; }
@@ -35,6 +43,7 @@ public:
     vk::PipelineLayout GetCurrentPipelineLayout() const { return m_CurrentPipelineLayout; }
     vk::DescriptorSetLayout GetMaterialDescriptorSetLayout() const { return m_MaterialDescriptorSetLayout; }
     vk::DescriptorSetLayout GetBillboardDescriptorSetLayout() const { return m_BillboardDescriptorSetLayout; }
+    const CommonSamplers& GetSamplers() const { return m_Samplers; }
     
     void SetCurrentPipelineLayout(vk::PipelineLayout pipelineLayout) {m_CurrentPipelineLayout = pipelineLayout; }
     void SetMaterialDescriptorSetLayout(vk::DescriptorSetLayout descriptorSetLayout) {m_MaterialDescriptorSetLayout = descriptorSetLayout; }
@@ -52,6 +61,7 @@ private:
     void GetQueue();
     void CreateSurface(GLFWwindow* window);
     void CreateDescriptorArena();
+    void CreateSamplers();
     void InitAllocator();
     
 public:
@@ -80,6 +90,7 @@ private:
     
     std::unique_ptr<CommandManager> m_CommandManager;
     std::unique_ptr<DescriptorArena> m_DescriptorArena;
+    CommonSamplers m_Samplers;
     
     vk::PipelineLayout m_CurrentPipelineLayout;
     

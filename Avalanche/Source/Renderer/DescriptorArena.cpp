@@ -8,6 +8,7 @@ static std::vector<vk::DescriptorPoolSize> DefaultSizes(uint32_t c) {
             {vk::DescriptorType::eUniformBufferDynamic, c},
             {vk::DescriptorType::eStorageBuffer,        c},
             {vk::DescriptorType::eCombinedImageSampler, c},
+            {vk::DescriptorType::eSampledImage,         c},
             {vk::DescriptorType::eSampler,              c}
     };
 }

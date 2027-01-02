@@ -27,26 +27,34 @@ Texture2D<float4> baseColor : register(t0, space1);
 [[vk::combinedImageSampler]]
 SamplerState baseColorSampler : register(s0, space1);
 
-[[vk::combinedImageSampler]]
 Texture2D<float> shadowMap : register(t4, space0);
-[[vk::combinedImageSampler]]
-SamplerState shadowMapSampler : register(s4, space0);
+SamplerComparisonState shadowMapSampler : register(s5, space0);
 
-float calcShadow(float4 lightSpacePosition)
+float calcShadowPCF(float4 lightSpacePosition)
 {
     if (lightSpacePosition.w <= 0.0)
-        return 0.0;
+        return 1.0;
 
     const float3 ndcPosition = lightSpacePosition.xyz / lightSpacePosition.w;
     if (any(abs(ndcPosition.xy) > 1.0) || ndcPosition.z < 0.0 || ndcPosition.z > 1.0)
         return 0.0;
-
-    // The shadow viewport flips Y; Vulkan depth is already in [0, 1].
+    
     const float2 shadowUV = ndcPosition.xy * float2(0.5, -0.5) + 0.5;
-    const float closestDepth = shadowMap.Sample(shadowMapSampler, shadowUV);
-    const float currentDepth = ndcPosition.z;
-    const float shadow = currentDepth > closestDepth ? 1.0 : 0.0;
-    return shadow;
+    uint width, height;
+    shadowMap.GetDimensions(width, height);
+    const float2 texelSize = 1.0 / float2(width, height);
+    float visibility = 0.0;
+    for (int y = -1; y <= 1; y++)
+    {
+        for (int x = -1; x <= 1; x++)
+        {
+            float2 offset = float2(x, y) * texelSize;
+            visibility += shadowMap.SampleCmpLevelZero(shadowMapSampler, shadowUV + offset, ndcPosition.z);
+        }
+    }
+    visibility /= 9;
+    
+    return 1 - visibility;
 }
 
 float4 main(VSOutput_ColorTexWNomralWPosLPos input) : SV_TARGET
@@ -70,10 +78,10 @@ float4 main(VSOutput_ColorTexWNomralWPosLPos input) : SV_TARGET
         specular = specularStrength * pow(max(dot(viewDir, reflectDir), 0.0), 32) * pointlights[i].Color;
     }
     
-    const float shadow = calcShadow(input.LightPosition);
+    const float shadow = calcShadowPCF(input.LightPosition);
     const float4 albedo = baseColor.Sample(baseColorSampler, input.Texcoord);
 
-    float3 finalColor = (1.0 - shadow) * (diffuse + specular) * albedo.rgb;
+    float3 finalColor = (1 - shadow) * (diffuse + specular) * albedo.rgb;
 
     return float4(finalColor, 1.0);
 }

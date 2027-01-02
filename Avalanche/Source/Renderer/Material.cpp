@@ -14,7 +14,7 @@ void Material::SetAlbedo(const std::string& path)
 {
     m_Albedo = std::make_shared<Texture>(path, ETextureFormat::Linear);
     m_AlbedoPath = path;
-    m_Writer.SetTexture(0, m_Albedo.get());
+    m_Writer.SetCombinedImageSampler(0, m_Albedo.get(), Context::Instance().GetSamplers().LinearRepeat.get());
     m_Writer.Write(m_DescriptorSet);
     m_Writer.Clear();
 }

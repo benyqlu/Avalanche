@@ -49,7 +49,7 @@ void Billboard::SetTexture(const std::string& texturePath)
 {
     const Context& context = Context::Instance();
     m_Texture.reset(new Texture(texturePath, ETextureFormat::Linear));
-    m_DescriptorSet->SetTexture(0, m_Texture.get());
+    m_DescriptorSet->SetCombinedImageSampler(0, m_Texture.get(), context.GetSamplers().LinearRepeat.get());
     context.GetDevice().waitIdle();
     m_DescriptorSet->WriteAndClear();
 }
